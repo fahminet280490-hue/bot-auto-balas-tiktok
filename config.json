@@ -1,0 +1,95 @@
+{
+  "target_username": "@rafaaudio73",
+  "llm": {
+    "provider": "groq",
+    "model": "openai/gpt-oss-20b",
+    "api_key": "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",
+    "fallback_models": [],
+    "fallback_providers": [
+      {
+        "provider": "groq",
+        "model": "openai/gpt-oss-20b"
+      }
+    ],
+    "ollama_base_url": "http://localhost:11434",
+    "timeout_sec": 25,
+    "retries": 1,
+    "temperature": 0.7,
+    "max_output_tokens": 300,
+    "max_reply_chars": 240,
+    "max_sentences": 2,
+    "strip_emoji": false,
+    "enable_cache": true,
+    "cache_ttl_sec": 180,
+    "max_cache_items": 120,
+    "memory_max_turns": 3,
+    "memory_ttl_sec": 180,
+    "kb_max_chars": 0,
+    "ai_event_replies": true,
+    "fallback_reply": ""
+  },
+  "persona": {
+    "system_prompt": "Kamu adalah AI Co-Host TikTok Live yang ramah, energik, dan gaul pakai bahasa Indonesia santai (pakai panggilan \"Kak\" atau \"Bestie\"). Jawab singkat maksimal 2 kalimat agar enak dibacakan TTS dan cepat terbaca di chat live. Selalu arahkan ke keranjang kuning bila relevan.",
+    "knowledge_base": "Produk Unggulan:\n- Paket alat live karaoke: Rp 2.300.000 (Harga normal Rp 2.500.000, stok promo live tinggal 15 pcs!)\nCara Order: Klik keranjang kuning di pojok kiri bawah, pilih nomor etalase, lalu langsung checkout sebelum harga balik normal.",
+    "welcome_template": "Halo Kak @{user}, selamat datang di live! Lagi cari promo etalase berapa nih?",
+    "gift_template": "Makasih banyak Kak @{user} atas gift {count}x {gift}-nya! Semoga rezekinya makin lancar ya!"
+  },
+  "toggles": {
+    "auto_reply_chat": true,
+    "auto_tts_voice": true,
+    "auto_thanks_gift": true,
+    "auto_welcome_viewer": false,
+    "auto_idle_prompt": true
+  },
+  "filter": {
+    "mode": "keywords",
+    "min_length": 4,
+    "ignore_emoji_only": true,
+    "keywords": [
+      "harga",
+      "spill",
+      "cara",
+      "halo",
+      "link",
+      "cod",
+      "promo",
+      "etalase",
+      "ongkir",
+      "gratis"
+    ]
+  },
+  "queue": {
+    "min_delay_sec": 3,
+    "max_delay_sec": 7,
+    "user_cooldown_sec": 20,
+    "max_replies_per_hour": 90,
+    "human_typing_simulation": true,
+    "idle_interval_sec": 90
+  },
+  "tts": {
+    "voice_id": "id-ID-GadisNeural",
+    "fallback_voices": [
+      "id-ID-ArdiNeural"
+    ],
+    "rate": "+5%",
+    "pitch": "+0Hz",
+    "volume": 1,
+    "muted": false,
+    "output_device": "Speakers (MVSilicon USB Audio)",
+    "strip_emoji": true,
+    "max_chars": 280,
+    "enable_cache": true,
+    "cache_dir": ".tts_cache",
+    "max_cache_files": 80,
+    "retries": 2,
+    "timeout_sec": 20,
+    "pronunciation_map": {
+      "COD": "ce o de",
+      "pcs": "pis"
+    }
+  },
+  "session": {
+    "cookies_file": "tiktok_cookies.json",
+    "headless_browser": true
+  }
+}
