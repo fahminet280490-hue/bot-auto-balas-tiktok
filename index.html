@@ -1,0 +1,1132 @@
+<!DOCTYPE html>
+<html lang="id" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TikTok Live AI Host Assistant</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-950 text-slate-100 min-h-screen p-4 sm:p-6 font-sans">
+  <div class="max-w-7xl mx-auto space-y-5">
+    <header class="flex flex-wrap items-center justify-between gap-4 border-b border-slate-800 pb-4">
+      <div>
+        <h1 class="text-xl font-bold tracking-tight">TikTok Live AI Host Assistant</h1>
+        <p class="text-sm text-slate-400">Desktop Python Engine · FastAPI + WebSocket + Playwright + edge-tts</p>
+      </div>
+      <div class="flex flex-wrap items-center gap-2">
+        <span id="ttsSpeakingBadge" class="hidden inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-emerald-950/70 border border-emerald-700 text-emerald-300">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>TTS Speaking</span>
+        </span>
+        <span id="wsBadge" class="inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 text-slate-400">
+          <span class="w-2 h-2 rounded-full bg-slate-500"></span>
+          <span>Server Connecting...</span>
+        </span>
+        <span id="statusBadge" class="text-sm font-mono font-medium text-rose-400 px-1">Disconnected</span>
+        <input
+          id="usernameInput"
+          type="text"
+          placeholder="@username"
+          autocomplete="off"
+          class="bg-slate-900 border border-slate-700 rounded-lg px-3 py-2 text-sm w-44 focus:outline-none focus:ring-2 focus:ring-sky-500"
+        />
+        <button
+          id="toggleBtn"
+          type="button"
+          class="bg-sky-500 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition-colors"
+        >
+          Start Listener
+        </button>
+      </div>
+    </header>
+
+    <div
+      id="toast"
+      role="status"
+      aria-live="polite"
+      class="hidden rounded-lg border px-4 py-2.5 text-sm transition-all"
+    ></div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-5 items-start">
+      <!-- Kolom Kiri -->
+      <div class="lg:col-span-2 space-y-5">
+        <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 flex flex-col h-[500px]">
+          <div class="flex items-center justify-between mb-3">
+            <h2 class="text-sm font-semibold text-slate-300">Live Feed Monitor</h2>
+            <button
+              id="clearFeedBtn"
+              type="button"
+              class="text-xs text-slate-400 hover:text-slate-200 px-2 py-1 rounded border border-slate-800 hover:border-slate-700 transition-colors"
+            >
+              Bersihkan
+            </button>
+          </div>
+
+          <div id="feed" class="flex-1 min-h-0 overflow-y-auto space-y-2 text-sm pr-1">
+            <div id="feedEmpty" class="text-center text-slate-500 text-xs py-10">
+              Belum ada aktivitas. Mulai listener untuk memantau komentar &amp; gift.
+            </div>
+          </div>
+
+          <form id="manualForm" class="mt-3 flex gap-2">
+            <input
+              id="manualInput"
+              type="text"
+              placeholder="Manual Override: ketik balasan host..."
+              autocomplete="off"
+              class="flex-1 min-w-0 bg-slate-950 border border-slate-700 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-emerald-500"
+            />
+            <button
+              id="manualBtn"
+              type="submit"
+              class="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 font-semibold px-4 py-2 rounded-lg text-sm transition-colors"
+            >
+              Kirim
+            </button>
+          </form>
+        </section>
+
+        <!-- Panel AI Brain -->
+        <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <h2 class="text-sm font-semibold text-slate-300">Statistik &amp; Kontrol AI Brain</h2>
+            <span id="aiModelBadge" class="text-xs font-mono text-slate-400 bg-slate-950 border border-slate-800 rounded px-2 py-0.5">-</span>
+          </div>
+
+          <div class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-6 gap-2.5 text-xs font-mono">
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">AI Sukses</div>
+              <div id="aiSuccess" class="text-base font-bold text-emerald-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">Cache Hit</div>
+              <div id="aiCacheHits" class="text-base font-bold text-sky-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">FAQ Hit</div>
+              <div id="aiFaqHits" class="text-base font-bold text-violet-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">Fallback</div>
+              <div id="aiFallbacks" class="text-base font-bold text-amber-400">0</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">Latency</div>
+              <div id="aiLatency" class="text-base font-bold">0 ms</div>
+            </div>
+            <div class="bg-slate-950 border border-slate-800 rounded-lg p-2.5">
+              <div class="text-slate-400">Token</div>
+              <div id="aiTokens" class="text-base font-bold">0</div>
+            </div>
+          </div>
+
+          <div class="flex flex-wrap gap-2">
+            <input
+              id="idleTopicInput"
+              type="text"
+              placeholder="Topik pancingan idle (opsional)..."
+              autocomplete="off"
+              class="flex-1 min-w-[180px] bg-slate-950 border border-slate-700 rounded-lg px-3 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+            <button
+              id="idlePromptBtn"
+              type="button"
+              class="bg-indigo-500 hover:bg-indigo-400 disabled:opacity-50 text-slate-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors"
+            >
+              Idle Prompt
+            </button>
+            <button
+              id="testAiBtn"
+              type="button"
+              class="bg-sky-500 hover:bg-sky-400 disabled:opacity-50 text-slate-950 font-semibold px-3 py-1.5 rounded-lg text-xs transition-colors"
+            >
+              Test API
+            </button>
+            <button
+              id="clearAiCacheBtn"
+              type="button"
+              class="bg-slate-800 hover:bg-slate-700 disabled:opacity-50 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+            >
+              Clear Cache AI
+            </button>
+            <button
+              id="clearAiMemoryBtn"
+              type="button"
+              class="bg-slate-800 hover:bg-slate-700 disabled:opacity-50 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+            >
+              Reset Memori
+            </button>
+          </div>
+
+          <div id="aiTestResult" class="hidden rounded-lg border px-3 py-2 text-xs font-mono break-words"></div>
+        </section>
+      </div>
+
+      <!-- Kolom Kanan -->
+      <section class="bg-slate-900 border border-slate-800 rounded-xl p-4 space-y-4">
+        <h2 class="text-sm font-semibold text-slate-300">Statistik &amp; Kontrol Cepat</h2>
+
+        <div class="grid grid-cols-2 gap-2.5 text-sm font-mono">
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Komentar</div>
+            <div id="statComments" class="text-lg font-bold">0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Terkirim</div>
+            <div id="statReplies" class="text-lg font-bold text-emerald-400">0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Gift</div>
+            <div id="statGifts" class="text-lg font-bold text-amber-400">0</div>
+          </div>
+          <div class="bg-slate-950 border border-slate-800 rounded-lg p-3">
+            <div class="text-xs text-slate-400">Viewer Join</div>
+            <div id="statJoins" class="text-lg font-bold">0</div>
+          </div>
+        </div>
+
+        <!-- Toggles -->
+        <div class="space-y-2 text-sm border-y border-slate-800 py-3">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span>Auto-Reply Chat</span>
+            <input type="checkbox" id="chkAutoReply" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span>Auto-TTS Suara (edge-tts)</span>
+            <input type="checkbox" id="chkTts" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span>Auto-Thanks Gift</span>
+            <input type="checkbox" id="chkGift" class="w-4 h-4 accent-sky-500 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span>Auto Idle Prompt</span>
+            <input type="checkbox" id="chkIdlePrompt" class="w-4 h-4 accent-indigo-500 cursor-pointer" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span>AI Ucapan Gift / Welcome</span>
+            <input type="checkbox" id="chkAiEvents" class="w-4 h-4 accent-violet-500 cursor-pointer" />
+          </label>
+        </div>
+
+        <!-- Filter & Idle -->
+        <div class="grid grid-cols-2 gap-2.5 text-xs">
+          <div class="space-y-1">
+            <label for="filterModeSelect" class="block text-slate-400">Mode Filter</label>
+            <select
+              id="filterModeSelect"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="keywords">Keywords</option>
+              <option value="questions_only">Tanya Jawab</option>
+              <option value="all">Semua Komentar</option>
+            </select>
+          </div>
+          <div class="space-y-1">
+            <label for="idleIntervalInput" class="block text-slate-400">Interval Idle (dtk)</label>
+            <input
+              id="idleIntervalInput"
+              type="number"
+              min="20"
+              max="1800"
+              value="90"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            />
+          </div>
+        </div>
+
+        <!-- Kontrol TTS -->
+        <div class="border-t border-slate-800 pt-3 space-y-2.5">
+          <div class="flex items-center justify-between">
+            <h3 class="text-xs font-semibold text-slate-300">Kontrol Suara TTS</h3>
+            <span id="ttsAudioStatus" class="text-[11px] font-mono text-slate-400">Ready</span>
+          </div>
+
+          <div class="space-y-1">
+            <label for="voiceSelect" class="block text-xs text-slate-400">Voice (edge-tts)</label>
+            <select
+              id="voiceSelect"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="id-ID-GadisNeural">id-ID-GadisNeural (Female)</option>
+              <option value="id-ID-ArdiNeural">id-ID-ArdiNeural (Male)</option>
+            </select>
+          </div>
+
+          <div class="space-y-1">
+            <label for="ttsDeviceSelect" class="block text-xs text-slate-400">Output Device Audio</label>
+            <select
+              id="ttsDeviceSelect"
+              class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            >
+              <option value="default">Default Sistem</option>
+            </select>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2.5 text-xs">
+            <div class="space-y-1">
+              <label for="ttsRateInput" class="block text-slate-400">Rate</label>
+              <input
+                id="ttsRateInput"
+                type="text"
+                placeholder="+5%"
+                value="+5%"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+            <div class="space-y-1">
+              <label for="ttsPitchInput" class="block text-slate-400">Pitch</label>
+              <input
+                id="ttsPitchInput"
+                type="text"
+                placeholder="+0Hz"
+                value="+0Hz"
+                class="w-full bg-slate-950 border border-slate-700 rounded-lg px-2 py-1.5 text-xs font-mono focus:outline-none focus:ring-2 focus:ring-sky-500"
+              />
+            </div>
+          </div>
+
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs text-slate-400">
+              <label for="ttsVolumeRange">Volume</label>
+              <span id="ttsVolumeLabel" class="font-mono text-slate-200">100%</span>
+            </div>
+            <input
+              id="ttsVolumeRange"
+              type="range"
+              min="0"
+              max="100"
+              value="100"
+              class="w-full accent-sky-500 cursor-pointer"
+            />
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 text-xs">
+            <button
+              id="testTtsBtn"
+              type="button"
+              class="bg-emerald-500 hover:bg-emerald-400 disabled:opacity-50 text-slate-950 font-semibold py-1.5 rounded-lg transition-colors"
+            >
+              Test Suara
+            </button>
+            <button
+              id="muteTtsBtn"
+              type="button"
+              class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg font-medium transition-colors"
+            >
+              Mute
+            </button>
+            <button
+              id="pauseTtsBtn"
+              type="button"
+              class="bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg font-medium transition-colors"
+            >
+              Pause
+            </button>
+            <button
+              id="stopTtsBtn"
+              type="button"
+              class="bg-rose-950 hover:bg-rose-900 border border-rose-800 text-rose-200 py-1.5 rounded-lg font-medium transition-colors"
+            >
+              Stop Audio
+            </button>
+          </div>
+          <button
+            id="clearTtsCacheBtn"
+            type="button"
+            class="w-full bg-slate-950 hover:bg-slate-800 border border-slate-800 py-1.5 rounded-lg text-xs text-slate-300 transition-colors"
+          >
+            Hapus Cache Audio TTS
+          </button>
+        </div>
+
+        <!-- Knowledge Base -->
+        <div class="space-y-1.5 border-t border-slate-800 pt-3">
+          <label for="kbInput" class="block text-xs font-medium text-slate-400">Knowledge Base / Info Produk</label>
+          <textarea
+            id="kbInput"
+            rows="5"
+            class="w-full bg-slate-950 border border-slate-700 rounded-lg p-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-sky-500"
+            placeholder="Knowledge Base / Info Produk..."
+          ></textarea>
+        </div>
+
+        <button
+          id="saveCfgBtn"
+          type="button"
+          class="w-full bg-sky-500 hover:bg-sky-400 disabled:opacity-50 disabled:cursor-not-allowed text-slate-950 py-2 rounded-lg text-sm font-semibold transition-colors"
+        >
+          Simpan ke config.json
+        </button>
+      </section>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      const MAX_FEED_ITEMS = 200;
+
+      const el = {
+        ttsSpeakingBadge: document.getElementById("ttsSpeakingBadge"),
+        wsBadge: document.getElementById("wsBadge"),
+        statusBadge: document.getElementById("statusBadge"),
+        usernameInput: document.getElementById("usernameInput"),
+        toggleBtn: document.getElementById("toggleBtn"),
+        toast: document.getElementById("toast"),
+        feed: document.getElementById("feed"),
+        clearFeedBtn: document.getElementById("clearFeedBtn"),
+        manualForm: document.getElementById("manualForm"),
+        manualInput: document.getElementById("manualInput"),
+        manualBtn: document.getElementById("manualBtn"),
+        // AI panel
+        aiModelBadge: document.getElementById("aiModelBadge"),
+        aiSuccess: document.getElementById("aiSuccess"),
+        aiCacheHits: document.getElementById("aiCacheHits"),
+        aiFaqHits: document.getElementById("aiFaqHits"),
+        aiFallbacks: document.getElementById("aiFallbacks"),
+        aiLatency: document.getElementById("aiLatency"),
+        aiTokens: document.getElementById("aiTokens"),
+        idleTopicInput: document.getElementById("idleTopicInput"),
+        idlePromptBtn: document.getElementById("idlePromptBtn"),
+        testAiBtn: document.getElementById("testAiBtn"),
+        clearAiCacheBtn: document.getElementById("clearAiCacheBtn"),
+        clearAiMemoryBtn: document.getElementById("clearAiMemoryBtn"),
+        aiTestResult: document.getElementById("aiTestResult"),
+        // Stats & toggles
+        statComments: document.getElementById("statComments"),
+        statReplies: document.getElementById("statReplies"),
+        statGifts: document.getElementById("statGifts"),
+        statJoins: document.getElementById("statJoins"),
+        chkAutoReply: document.getElementById("chkAutoReply"),
+        chkTts: document.getElementById("chkTts"),
+        chkGift: document.getElementById("chkGift"),
+        chkIdlePrompt: document.getElementById("chkIdlePrompt"),
+        chkAiEvents: document.getElementById("chkAiEvents"),
+        filterModeSelect: document.getElementById("filterModeSelect"),
+        idleIntervalInput: document.getElementById("idleIntervalInput"),
+        // TTS controls
+        ttsAudioStatus: document.getElementById("ttsAudioStatus"),
+        voiceSelect: document.getElementById("voiceSelect"),
+        ttsDeviceSelect: document.getElementById("ttsDeviceSelect"),
+        ttsRateInput: document.getElementById("ttsRateInput"),
+        ttsPitchInput: document.getElementById("ttsPitchInput"),
+        ttsVolumeRange: document.getElementById("ttsVolumeRange"),
+        ttsVolumeLabel: document.getElementById("ttsVolumeLabel"),
+        testTtsBtn: document.getElementById("testTtsBtn"),
+        muteTtsBtn: document.getElementById("muteTtsBtn"),
+        pauseTtsBtn: document.getElementById("pauseTtsBtn"),
+        stopTtsBtn: document.getElementById("stopTtsBtn"),
+        clearTtsCacheBtn: document.getElementById("clearTtsCacheBtn"),
+        // KB & Save
+        kbInput: document.getElementById("kbInput"),
+        saveCfgBtn: document.getElementById("saveCfgBtn"),
+      };
+
+      let currentCfg = {};
+      let botStatus = "disconnected";
+      let currentTtsMuted = false;
+      let currentTtsPaused = false;
+      let isDraggingVolume = false;
+      let isToggling = false;
+      let isPageUnloading = false;
+      let saveSeq = 0;
+      const dirtyFields = new Set();
+
+      let ws = null;
+      let reconnectTimer = null;
+      let reconnectAttempts = 0;
+      let toastTimer = null;
+
+      function fmtNum(val) {
+        const n = Number(val ?? 0);
+        return Number.isFinite(n) ? n.toLocaleString("id-ID") : "0";
+      }
+
+      function showToast(message, type = "info") {
+        clearTimeout(toastTimer);
+        const styles = {
+          success: "bg-emerald-950/80 border-emerald-700 text-emerald-200",
+          error: "bg-rose-950/80 border-rose-700 text-rose-200",
+          info: "bg-slate-900 border-slate-700 text-slate-200",
+        };
+        el.toast.className = `rounded-lg border px-4 py-2.5 text-sm transition-all ${styles[type] || styles.info}`;
+        el.toast.textContent = message;
+        el.toast.classList.remove("hidden");
+        toastTimer = setTimeout(() => {
+          el.toast.classList.add("hidden");
+        }, 3800);
+      }
+
+      async function requestJson(url, options = {}) {
+        const hasBody = options.body !== undefined;
+        const res = await fetch(url, {
+          method: options.method || "GET",
+          headers: hasBody ? { "Content-Type": "application/json" } : undefined,
+          body: hasBody ? JSON.stringify(options.body) : undefined,
+        });
+
+        let data = null;
+        const contentType = res.headers.get("content-type") || "";
+        if (contentType.includes("application/json")) {
+          data = await res.json().catch(() => null);
+        } else {
+          const text = await res.text().catch(() => "");
+          data = text ? { message: text } : null;
+        }
+
+        if (!res.ok) {
+          const rawErr = data?.detail || data?.error || data?.message || `HTTP ${res.status}`;
+          throw new Error(typeof rawErr === "string" ? rawErr : JSON.stringify(rawErr));
+        }
+        return data;
+      }
+
+      function ensureOption(selectEl, value, label) {
+        if (!value) return;
+        const exists = Array.from(selectEl.options).some((opt) => opt.value === value);
+        if (!exists) {
+          const opt = document.createElement("option");
+          opt.value = value;
+          opt.textContent = label || value;
+          selectEl.appendChild(opt);
+        }
+      }
+
+      function setWsState(state) {
+        const map = {
+          open: { dot: "bg-emerald-400", text: "Server OK", cls: "text-emerald-300" },
+          connecting: { dot: "bg-amber-400", text: "Server Connecting...", cls: "text-amber-300" },
+          closed: { dot: "bg-rose-400", text: "Server Offline", cls: "text-rose-300" },
+        };
+        const cfg = map[state] || map.closed;
+        el.wsBadge.className = `inline-flex items-center gap-1.5 text-xs font-mono px-2.5 py-1 rounded-full bg-slate-900 border border-slate-800 ${cfg.cls}`;
+        el.wsBadge.replaceChildren();
+        const dot = document.createElement("span");
+        dot.className = `w-2 h-2 rounded-full ${cfg.dot}`;
+        const label = document.createElement("span");
+        label.textContent = cfg.text;
+        el.wsBadge.append(dot, label);
+      }
+
+      function syncToggles(cfg) {
+        el.chkAutoReply.checked = Boolean(cfg?.toggles?.auto_reply_chat);
+        el.chkTts.checked = Boolean(cfg?.toggles?.auto_tts_voice);
+        el.chkGift.checked = Boolean(cfg?.toggles?.auto_thanks_gift);
+        el.chkIdlePrompt.checked = Boolean(cfg?.toggles?.auto_idle_prompt);
+        el.chkAiEvents.checked = Boolean(cfg?.llm?.ai_event_replies);
+      }
+
+      function updateBotStatus(rawStatus) {
+        const status = String(rawStatus || "disconnected").trim().toLowerCase();
+        botStatus = status;
+
+        const baseBtn =
+          "disabled:opacity-50 disabled:cursor-not-allowed font-semibold px-4 py-2 rounded-lg text-sm transition-colors";
+
+        if (status === "connected") {
+          el.statusBadge.textContent = "Connected";
+          el.statusBadge.className = "text-sm font-mono font-medium text-emerald-400 px-1";
+          el.toggleBtn.textContent = "Stop Listener";
+          el.toggleBtn.className = `bg-rose-500 hover:bg-rose-400 text-slate-950 ${baseBtn}`;
+        } else if (status === "connecting" || status === "reconnecting") {
+          el.statusBadge.textContent = status === "reconnecting" ? "Reconnecting..." : "Connecting...";
+          el.statusBadge.className = "text-sm font-mono font-medium text-amber-400 px-1";
+          el.toggleBtn.textContent = "Stop Listener";
+          el.toggleBtn.className = `bg-amber-500 hover:bg-amber-400 text-slate-950 ${baseBtn}`;
+        } else if (status === "error") {
+          el.statusBadge.textContent = "Error";
+          el.statusBadge.className = "text-sm font-mono font-medium text-rose-400 px-1";
+          el.toggleBtn.textContent = "Start Listener";
+          el.toggleBtn.className = `bg-sky-500 hover:bg-sky-400 text-slate-950 ${baseBtn}`;
+        } else {
+          el.statusBadge.textContent = status === "disconnected" ? "Disconnected" : String(rawStatus);
+          el.statusBadge.className = "text-sm font-mono font-medium text-rose-400 px-1";
+          el.toggleBtn.textContent = "Start Listener";
+          el.toggleBtn.className = `bg-sky-500 hover:bg-sky-400 text-slate-950 ${baseBtn}`;
+        }
+      }
+
+      function applyConfig(cfg) {
+        if (!cfg || typeof cfg !== "object") return;
+        currentCfg = cfg;
+
+        if (!dirtyFields.has("username") && document.activeElement !== el.usernameInput) {
+          el.usernameInput.value = cfg.target_username || "";
+        }
+        syncToggles(cfg);
+
+        if (!dirtyFields.has("filterMode") && document.activeElement !== el.filterModeSelect) {
+          const mode = String(cfg.filter?.mode || "keywords");
+          ensureOption(el.filterModeSelect, mode, mode);
+          el.filterModeSelect.value = mode;
+        }
+        if (!dirtyFields.has("idleInterval") && document.activeElement !== el.idleIntervalInput) {
+          el.idleIntervalInput.value = String(cfg.queue?.idle_interval_sec ?? 90);
+        }
+        if (!dirtyFields.has("voice") && document.activeElement !== el.voiceSelect) {
+          const voiceId = String(cfg.tts?.voice_id || "id-ID-GadisNeural");
+          ensureOption(el.voiceSelect, voiceId, voiceId);
+          el.voiceSelect.value = voiceId;
+        }
+        if (!dirtyFields.has("device") && document.activeElement !== el.ttsDeviceSelect) {
+          const dev = String(cfg.tts?.output_device || "default");
+          ensureOption(el.ttsDeviceSelect, dev, dev === "default" ? "Default Sistem" : dev);
+          el.ttsDeviceSelect.value = dev;
+        }
+        if (!dirtyFields.has("rate") && document.activeElement !== el.ttsRateInput) {
+          el.ttsRateInput.value = cfg.tts?.rate || "+5%";
+        }
+        if (!dirtyFields.has("pitch") && document.activeElement !== el.ttsPitchInput) {
+          el.ttsPitchInput.value = cfg.tts?.pitch || "+0Hz";
+        }
+        if (!dirtyFields.has("kb") && document.activeElement !== el.kbInput) {
+          el.kbInput.value = cfg.persona?.knowledge_base || "";
+        }
+
+        const llmProvider = cfg.llm?.provider || "gemini";
+        const llmModel = cfg.llm?.model || "-";
+        if (!el.aiModelBadge.dataset.locked) {
+          el.aiModelBadge.textContent = `${llmProvider} / ${llmModel}`;
+        }
+      }
+
+      function updateStats(stats) {
+        if (!stats || typeof stats !== "object") return;
+        el.statComments.textContent = fmtNum(stats.commentsTotal);
+        el.statReplies.textContent = fmtNum(stats.repliesSent);
+        el.statGifts.textContent = fmtNum(stats.giftsReceived);
+        el.statJoins.textContent = fmtNum(stats.viewersJoined);
+      }
+
+      function updateAiStats(aiStats) {
+        if (!aiStats || typeof aiStats !== "object") return;
+        el.aiSuccess.textContent = fmtNum(aiStats.aiSuccess);
+        el.aiCacheHits.textContent = fmtNum(aiStats.cacheHits);
+        el.aiFaqHits.textContent = fmtNum(aiStats.faqHits);
+        el.aiFallbacks.textContent = fmtNum(aiStats.fallbacksUsed);
+        el.aiLatency.textContent = `${Math.round(Number(aiStats.avgLatencyMs || 0))} ms`;
+        el.aiTokens.textContent = fmtNum(aiStats.totalTokens);
+
+        if (aiStats.lastProvider || aiStats.lastModel) {
+          el.aiModelBadge.textContent = `${aiStats.lastProvider || "-"} / ${aiStats.lastModel || "-"}`;
+          el.aiModelBadge.dataset.locked = "1";
+        }
+      }
+
+      function updateTtsState(tts) {
+        if (!tts || typeof tts !== "object") return;
+
+        const speaking = Boolean(tts.isSpeaking);
+        el.ttsSpeakingBadge.classList.toggle("hidden", !speaking);
+
+        if (!tts.audioReady) {
+          el.ttsAudioStatus.textContent = "Audio Offline";
+          el.ttsAudioStatus.className = "text-[11px] font-mono text-rose-400";
+        } else if (tts.muted) {
+          el.ttsAudioStatus.textContent = "Muted";
+          el.ttsAudioStatus.className = "text-[11px] font-mono text-amber-400";
+        } else if (tts.isPaused) {
+          el.ttsAudioStatus.textContent = "Paused";
+          el.ttsAudioStatus.className = "text-[11px] font-mono text-amber-400";
+        } else if (speaking) {
+          el.ttsAudioStatus.textContent = "Speaking...";
+          el.ttsAudioStatus.className = "text-[11px] font-mono text-emerald-400";
+        } else {
+          el.ttsAudioStatus.textContent = "Ready";
+          el.ttsAudioStatus.className = "text-[11px] font-mono text-slate-400";
+        }
+
+        currentTtsMuted = Boolean(tts.muted);
+        el.muteTtsBtn.textContent = currentTtsMuted ? "Unmute" : "Mute";
+        el.muteTtsBtn.className = currentTtsMuted
+          ? "bg-amber-500 hover:bg-amber-400 text-slate-950 py-1.5 rounded-lg font-semibold transition-colors"
+          : "bg-slate-800 hover:bg-slate-700 py-1.5 rounded-lg font-medium transition-colors";
+
+        currentTtsPaused = Boolean(tts.isPaused);
+        el.pauseTtsBtn.textContent = currentTtsPaused ? "Resume" : "Pause";
+
+        if (!isDraggingVolume && typeof tts.volume === "number") {
+          const pct = Math.max(0, Math.min(100, Math.round(tts.volume * 100)));
+          el.ttsVolumeRange.value = String(pct);
+          el.ttsVolumeLabel.textContent = `${pct}%`;
+        }
+      }
+
+      function appendEvent(rawEvent) {
+        if (!rawEvent) return;
+        const ev = typeof rawEvent === "string" ? { text: rawEvent } : rawEvent;
+
+        const emptyNode = document.getElementById("feedEmpty");
+        if (emptyNode) emptyNode.remove();
+
+        const type = String(ev.type || ev.kind || "comment").toLowerCase();
+        const typeStyles = {
+          gift: "border-amber-700/70 bg-amber-950/20",
+          reply_ai: "border-emerald-700/70 bg-emerald-950/20",
+          reply_manual: "border-teal-700/70 bg-teal-950/20",
+          reply: "border-emerald-700/70 bg-emerald-950/20",
+          error: "border-rose-700/70 bg-rose-950/25",
+          system: "border-sky-800/70 bg-sky-950/20",
+          join: "border-slate-800 bg-slate-950/60 text-slate-400",
+        };
+
+        const div = document.createElement("div");
+        div.className = `rounded-lg border px-3 py-2 break-words ${typeStyles[type] || "border-slate-800 bg-slate-950"}`;
+
+        const timeSpan = document.createElement("span");
+        timeSpan.className = "text-xs font-mono text-slate-500 mr-2";
+        const ts = ev.timestamp || new Date().toLocaleTimeString("id-ID", { hour12: false });
+        timeSpan.textContent = `[${ts}]`;
+        div.appendChild(timeSpan);
+
+        const rawUser = String(ev.username ?? "").trim();
+        if (rawUser) {
+          const userSpan = document.createElement("span");
+          userSpan.className = "font-semibold text-sky-400 mr-1.5";
+          userSpan.textContent = `${rawUser.startsWith("@") ? rawUser : "@" + rawUser}:`;
+          div.appendChild(userSpan);
+        }
+
+        const textSpan = document.createElement("span");
+        textSpan.textContent = String(ev.text ?? ev.message ?? "");
+        div.appendChild(textSpan);
+
+        if (ev.replyToUsername) {
+          const pill = document.createElement("span");
+          pill.className = "ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded bg-emerald-950 border border-emerald-800 text-emerald-300";
+          pill.textContent = `→ @${String(ev.replyToUsername).replace(/^@/, "")}`;
+          div.appendChild(pill);
+        }
+
+        if (ev.filterStatus) {
+          const statusCls = {
+            queued: "bg-sky-950 border-sky-800 text-sky-300",
+            ignored: "bg-slate-900 border-slate-700 text-slate-400",
+            rate_limited: "bg-amber-950 border-amber-800 text-amber-300",
+          }[ev.filterStatus] || "bg-slate-900 border-slate-700 text-slate-400";
+          const pill = document.createElement("span");
+          pill.className = `ml-2 text-[10px] font-mono px-1.5 py-0.5 rounded border ${statusCls}`;
+          pill.textContent = ev.filterReason ? `${ev.filterStatus}: ${ev.filterReason}` : String(ev.filterStatus);
+          div.appendChild(pill);
+        }
+
+        el.feed.prepend(div);
+        while (el.feed.children.length > MAX_FEED_ITEMS) {
+          el.feed.lastElementChild.remove();
+        }
+      }
+
+      function clearFeed() {
+        el.feed.replaceChildren();
+        const empty = document.createElement("div");
+        empty.id = "feedEmpty";
+        empty.className = "text-center text-slate-500 text-xs py-10";
+        empty.textContent = "Feed dibersihkan.";
+        el.feed.appendChild(empty);
+      }
+
+      async function loadTtsMetadata() {
+        try {
+          const [voicesData, devicesData] = await Promise.all([
+            requestJson("/api/tts/voices?locale=id-ID").catch(() => null),
+            requestJson("/api/tts/devices").catch(() => null),
+          ]);
+
+          if (voicesData && Array.isArray(voicesData.voices) && voicesData.voices.length > 0) {
+            const currentVal = currentCfg.tts?.voice_id || el.voiceSelect.value || "id-ID-GadisNeural";
+            el.voiceSelect.replaceChildren();
+            for (const v of voicesData.voices) {
+              if (!v?.short_name) continue;
+              const opt = document.createElement("option");
+              opt.value = v.short_name;
+              opt.textContent = `${v.short_name} (${v.gender || "-"})`;
+              el.voiceSelect.appendChild(opt);
+            }
+            ensureOption(el.voiceSelect, currentVal, currentVal);
+            el.voiceSelect.value = currentVal;
+          }
+
+          if (devicesData && Array.isArray(devicesData.devices)) {
+            const currentDev = currentCfg.tts?.output_device || el.ttsDeviceSelect.value || "default";
+            el.ttsDeviceSelect.replaceChildren();
+            const defOpt = document.createElement("option");
+            defOpt.value = "default";
+            defOpt.textContent = "Default Sistem";
+            el.ttsDeviceSelect.appendChild(defOpt);
+            for (const dev of devicesData.devices) {
+              if (!dev) continue;
+              const opt = document.createElement("option");
+              opt.value = dev;
+              opt.textContent = dev;
+              el.ttsDeviceSelect.appendChild(opt);
+            }
+            ensureOption(el.ttsDeviceSelect, currentDev, currentDev === "default" ? "Default Sistem" : currentDev);
+            el.ttsDeviceSelect.value = currentDev;
+          }
+        } catch (_) {}
+      }
+
+      function scheduleReconnect() {
+        if (isPageUnloading) return;
+        clearTimeout(reconnectTimer);
+        const delay = Math.min(2000 * Math.pow(1.5, reconnectAttempts), 10000);
+        reconnectAttempts += 1;
+        reconnectTimer = setTimeout(connectWebSocket, delay);
+      }
+
+      function connectWebSocket() {
+        if (isPageUnloading) return;
+        if (location.protocol === "file:") {
+          setWsState("closed");
+          showToast("Buka halaman ini melalui server FastAPI (http://...), bukan langsung dari file lokal.", "error");
+          return;
+        }
+
+        clearTimeout(reconnectTimer);
+        if (ws) {
+          ws.onopen = null;
+          ws.onmessage = null;
+          ws.onerror = null;
+          ws.onclose = null;
+          try { ws.close(); } catch (_) {}
+        }
+
+        setWsState("connecting");
+        const protocol = location.protocol === "https:" ? "wss:" : "ws:";
+        ws = new WebSocket(`${protocol}//${location.host}/ws`);
+
+        ws.onopen = () => {
+          reconnectAttempts = 0;
+          setWsState("open");
+          loadTtsMetadata();
+        };
+
+        ws.onmessage = (e) => {
+          let msg;
+          try {
+            msg = JSON.parse(e.data);
+          } catch (err) {
+            console.error("Payload WebSocket tidak valid:", err, e.data);
+            return;
+          }
+          if (!msg || typeof msg !== "object") return;
+
+          if (msg.config) applyConfig(msg.config);
+          if (msg.status) updateBotStatus(msg.status);
+          if (msg.stats) updateStats(msg.stats);
+          if (msg.aiStats) updateAiStats(msg.aiStats);
+          if (msg.tts) updateTtsState(msg.tts);
+          if (msg.event) appendEvent(msg.event);
+        };
+
+        ws.onerror = (err) => {
+          if (!isPageUnloading) console.warn("WebSocket error:", err);
+        };
+
+        ws.onclose = () => {
+          if (isPageUnloading) return;
+          setWsState("closed");
+          updateBotStatus("disconnected");
+          scheduleReconnect();
+        };
+      }
+
+      async function toggleBot() {
+        if (isToggling) return;
+        const isActive =
+          botStatus === "connected" ||
+          botStatus === "connecting" ||
+          botStatus === "reconnecting";
+
+        if (!isActive && !el.usernameInput.value.trim()) {
+          el.usernameInput.focus();
+          showToast("Masukkan @username TikTok terlebih dahulu.", "error");
+          return;
+        }
+
+        isToggling = true;
+        el.toggleBtn.disabled = true;
+        try {
+          if (isActive) {
+            await requestJson("/api/stop", { method: "POST" });
+            showToast("Perintah stop listener dikirim.", "info");
+          } else {
+            const target_username = el.usernameInput.value.trim();
+            await requestJson("/api/start", { method: "POST", body: { target_username } });
+            showToast(`Memulai listener untuk ${target_username}...`, "info");
+          }
+        } catch (err) {
+          showToast(`Gagal mengubah status listener: ${err.message}`, "error");
+        } finally {
+          isToggling = false;
+          el.toggleBtn.disabled = false;
+        }
+      }
+
+      async function saveCfg(showSuccessToast = true, revertTogglesOnFail = false) {
+        const seq = ++saveSeq;
+        const prevCfg = currentCfg;
+        const idleSec = Math.max(20, Number(el.idleIntervalInput.value) || 90);
+        const payload = {
+          ...currentCfg,
+          target_username: el.usernameInput.value.trim(),
+          toggles: {
+            ...(currentCfg.toggles || {}),
+            auto_reply_chat: el.chkAutoReply.checked,
+            auto_tts_voice: el.chkTts.checked,
+            auto_thanks_gift: el.chkGift.checked,
+            auto_idle_prompt: el.chkIdlePrompt.checked,
+          },
+          filter: {
+            ...(currentCfg.filter || {}),
+            mode: el.filterModeSelect.value || "keywords",
+          },
+          queue: {
+            ...(currentCfg.queue || {}),
+            idle_interval_sec: idleSec,
+          },
+          llm: {
+            ...(currentCfg.llm || {}),
+            ai_event_replies: el.chkAiEvents.checked,
+          },
+          persona: {
+            ...(currentCfg.persona || {}),
+            knowledge_base: el.kbInput.value,
+          },
+          tts: {
+            ...(currentCfg.tts || {}),
+            voice_id: el.voiceSelect.value || "id-ID-GadisNeural",
+            rate: el.ttsRateInput.value.trim() || "+5%",
+            pitch: el.ttsPitchInput.value.trim() || "+0Hz",
+            output_device: el.ttsDeviceSelect.value || "default",
+            volume: Math.max(0, Math.min(1, Number(el.ttsVolumeRange.value) / 100)),
+            muted: currentTtsMuted,
+          },
+        };
+
+        el.saveCfgBtn.disabled = true;
+        el.saveCfgBtn.textContent = "Menyimpan...";
+        try {
+          await requestJson("/api/config", { method: "POST", body: payload });
+          if (seq === saveSeq) {
+            currentCfg = payload;
+            dirtyFields.clear();
+            if (showSuccessToast) {
+              showToast("Konfigurasi tersimpan ke config.json.", "success");
+            }
+          }
+        } catch (err) {
+          if (revertTogglesOnFail && seq === saveSeq) {
+            syncToggles(prevCfg);
+          }
+          showToast(`Gagal menyimpan konfigurasi: ${err.message}`, "error");
+        } finally {
+          if (seq === saveSeq) {
+            el.saveCfgBtn.disabled = false;
+            el.saveCfgBtn.textContent = "Simpan ke config.json";
+          }
+        }
+      }
+
+      async function sendManual(ev) {
+        ev.preventDefault();
+        const message = el.manualInput.value.trim();
+        if (!message) {
+          el.manualInput.focus();
+          return;
+        }
+        el.manualBtn.disabled = true;
+        try {
+          const res = await requestJson("/api/manual-reply", { method: "POST", body: { message } });
+          if (res?.ok === false) {
+            showToast(res.error || "Gagal mengirim balasan manual.", "error");
+          } else {
+            el.manualInput.value = "";
+            showToast("Balasan manual terkirim.", "success");
+          }
+        } catch (err) {
+          showToast(`Gagal mengirim balasan manual: ${err.message}`, "error");
+        } finally {
+          el.manualBtn.disabled = false;
+          el.manualInput.focus();
+        }
+      }
+
+      async function runTestAi() {
+        el.testAiBtn.disabled = true;
+        el.testAiBtn.textContent = "Testing...";
+        el.aiTestResult.className = "rounded-lg border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-mono text-slate-300";
+        el.aiTestResult.textContent = "Menghubungi provider LLM...";
+        try {
+          const res = await requestJson("/api/ai/test", { method: "POST" });
+          if (res.ok) {
+            el.aiTestResult.className = "rounded-lg border border-emerald-700 bg-emerald-950/40 px-3 py-2 text-xs font-mono text-emerald-200 break-words";
+            el.aiTestResult.textContent = `OK (${res.provider}/${res.model} · ${res.latencyMs} ms): ${res.reply}`;
+            showToast("Koneksi API AI berhasil.", "success");
+          } else {
+            el.aiTestResult.className = "rounded-lg border border-rose-700 bg-rose-950/40 px-3 py-2 text-xs font-mono text-rose-200 break-words";
+            el.aiTestResult.textContent = `GAGAL (${res.provider}/${res.model}): ${res.error}`;
+            showToast("Tes API AI gagal. Cek pesan di panel AI.", "error");
+          }
+        } catch (err) {
+          el.aiTestResult.className = "rounded-lg border border-rose-700 bg-rose-950/40 px-3 py-2 text-xs font-mono text-rose-200 break-words";
+          el.aiTestResult.textContent = `Error: ${err.message}`;
+          showToast(`Tes API gagal: ${err.message}`, "error");
+        } finally {
+          el.testAiBtn.disabled = false;
+          el.testAiBtn.textContent = "Test API";
+        }
+      }
+
+      async function triggerIdlePrompt() {
+        el.idlePromptBtn.disabled = true;
+        el.idlePromptBtn.textContent = "Membuat...";
+        try {
+          const topic_hint = el.idleTopicInput.value.trim();
+          const res = await requestJson("/api/ai/idle-prompt", {
+            method: "POST",
+            body: { topic_hint },
+          });
+          if (res?.ok === false) {
+            showToast(res.error || "Idle prompt gagal dikirim ke chat.", "error");
+          } else {
+            showToast("Idle prompt dikirim.", "success");
+          }
+        } catch (err) {
+          showToast(`Idle prompt gagal: ${err.message}`, "error");
+        } finally {
+          el.idlePromptBtn.disabled = false;
+          el.idlePromptBtn.textContent = "Idle Prompt";
+        }
+      }
+
+      async function ttsControl(action, value, toastMsg) {
+        try {
+          const res = await requestJson("/api/tts/control", {
+            method: "POST",
+            body: value === undefined ? { action } : { action, value },
+          });
+          if (res?.tts) {
+            updateTtsState(res.tts);
+            currentCfg = {
+              ...currentCfg,
+              tts: {
+                ...(currentCfg.tts || {}),
+                volume: res.tts.volume,
+                muted: res.tts.muted,
+              },
+            };
+          }
+          if (toastMsg) {
+            showToast(
+              typeof toastMsg === "function" ? toastMsg(res) : toastMsg,
+              "info"
+            );
+          }
+        } catch (err) {
+          showToast(`Kontrol TTS gagal: ${err.message}`, "error");
+        }
+      }
+
+      async function runTestTts() {
+        el.testTtsBtn.disabled = true;
+        el.testTtsBtn.textContent = "Memutar...";
+        try {
+          await requestJson("/api/tts/test", {
+            method: "POST",
+            body: {
+              text: "Halo Kak, ini tes suara AI co-host live!",
+              voice_id: el.voiceSelect.value,
+              rate: el.ttsRateInput.value.trim(),
+              pitch: el.ttsPitchInput.value.trim(),
+              output_device: el.ttsDeviceSelect.value,
+            },
+          });
+          showToast("Tes suara selesai diputar.", "success");
+        } catch (err) {
+          showToast(`Tes suara gagal: ${err.message}`, "error");
+        } finally {
+          el.testTtsBtn.disabled = false;
+          el.testTtsBtn.textContent = "Test Suara";
+        }
+      }
+
+      // Event Listeners
+      el.toggleBtn.addEventListener("click", toggleBot);
+      el.clearFeedBtn.addEventListener("click", clearFeed);
+      el.manualForm.addEventListener("submit", sendManual);
+      el.saveCfgBtn.addEventListener("click", () => saveCfg(true, false));
+
+      el.chkAutoReply.addEventListener("change", () => saveCfg(true, true));
+      el.chkTts.addEventListener("change", () => saveCfg(true, true));
+      el.chkGift.addEventListener("change", () => saveCfg(true, true));
+      el.chkIdlePrompt.addEventListener("change", () => saveCfg(true, true));
+      el.chkAiEvents.addEventListener("change", () => saveCfg(true, true));
+
+      el.testAiBtn.addEventListener("click", runTestAi);
+      el.idlePromptBtn.addEventListener("click", triggerIdlePrompt);
+      el.clearAiCacheBtn.addEventListener("click", async () => {
+        try {
+          const res = await requestJson("/api/ai/clear-cache", { method: "POST" });
+          if (res?.aiStats) updateAiStats(res.aiStats);
+          showToast(`Cache AI dibersihkan (${res?.removed ?? 0} item).`, "success");
+        } catch (err) {
+          showToast(`Gagal membersihkan cache AI: ${err.message}`, "error");
+        }
+      });
+      el.clearAiMemoryBtn.addEventListener("click", async () => {
+        try {
+          const res = await requestJson("/api/ai/clear-memory", { method: "POST" });
+          if (res?.aiStats) updateAiStats(res.aiStats);
+          showToast("Memori percakapan AI direset.", "success");
+        } catch (err) {
+          showToast(`Gagal mereset memori AI: ${err.message}`, "error");
+        }
+      });
+
+      el.testTtsBtn.addEventListener("click", runTestTts);
+      el.muteTtsBtn.addEventListener("click", () =>
+        ttsControl("toggle_mute", undefined, (r) => (r?.muted ? "TTS di-mute." : "TTS aktif kembali."))
+      );
+      el.pauseTtsBtn.addEventListener("click", () =>
+        ttsControl(currentTtsPaused ? "resume" : "pause")
+      );
+      el.stopTtsBtn.addEventListener("click", () =>
+        ttsControl("stop", undefined, "Audio TTS dihentikan.")
+      );
+      el.clearTtsCacheBtn.addEventListener("click", () =>
+        ttsControl("clear_cache", undefined, (r) => `Cache TTS dihapus (${r?.removed ?? 0} file).`)
+      );
+
+      el.ttsVolumeRange.addEventListener("pointerdown", () => { isDraggingVolume = true; });
+      el.ttsVolumeRange.addEventListener("pointerup", () => { isDraggingVolume = false; });
+      el.ttsVolumeRange.addEventListener("input", () => {
+        el.ttsVolumeLabel.textContent = `${el.ttsVolumeRange.value}%`;
+      });
+      el.ttsVolumeRange.addEventListener("change", () => {
+        isDraggingVolume = false;
+        ttsControl("volume", Number(el.ttsVolumeRange.value) / 100);
+      });
+
+      el.usernameInput.addEventListener("input", () => dirtyFields.add("username"));
+      el.filterModeSelect.addEventListener("change", () => dirtyFields.add("filterMode"));
+      el.idleIntervalInput.addEventListener("input", () => dirtyFields.add("idleInterval"));
+      el.voiceSelect.addEventListener("change", () => dirtyFields.add("voice"));
+      el.ttsDeviceSelect.addEventListener("change", () => dirtyFields.add("device"));
+      el.ttsRateInput.addEventListener("input", () => dirtyFields.add("rate"));
+      el.ttsPitchInput.addEventListener("input", () => dirtyFields.add("pitch"));
+      el.kbInput.addEventListener("input", () => dirtyFields.add("kb"));
+
+      window.addEventListener("beforeunload", () => {
+        isPageUnloading = true;
+        clearTimeout(reconnectTimer);
+        if (ws) {
+          try { ws.close(); } catch (_) {}
+        }
+      });
+
+      connectWebSocket();
+    })();
+  </script>
+</body>
+</html>
