@@ -6,7 +6,12 @@ Aplikasi desktop ringan berbasis Python (`Asyncio`, `TikTokLive`, `Playwright`, 
 
 1. Pastikan **Python 3.11+** sudah terpasang (`python --version`).
 2. Ekstrak seluruh isi file ZIP ini ke folder kerja, misalnya `C:\TikTokLiveBot`.
-3. Buka `config.json` dan set environment variable `GEMINI_API_KEY` / `LLM_API_KEY` sesuai provider lalu masukan Token Api Key di "token_api_key".
+3. Jangan simpan API key langsung di `config.json`. Set environment variable sesuai provider sebelum menjalankan aplikasi:
+   ```bat
+   set GROQ_API_KEY=isi_dengan_key_baru
+   set LLM_API_KEY=isi_dengan_key_baru
+   ```
+   Key lama yang pernah digunakan harus dicabut dan dibuat ulang di dashboard provider.
 4. Klik dua kali **`start_bot.bat`** (atau jalankan di terminal):
    ```bat
    python -m venv venv

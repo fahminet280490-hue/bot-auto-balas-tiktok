@@ -1,2 +1,9 @@
 # Created by venv; see https://docs.python.org/3/library/venv.html
 *
+.env
+.tts_cache/
+__pycache__/
+*.py[cod]
+venv/
+tiktok_cookies.json
+!.env.example
