@@ -1,8 +1,16 @@
 import json
 import os
 import random
+import sys
 import asyncio
+from pathlib import Path
 from typing import Optional
+
+if getattr(sys, "frozen", False):
+    bundled_browsers = Path(sys.executable).resolve().parent / "playwright-browsers"
+    if bundled_browsers.is_dir():
+        os.environ["PLAYWRIGHT_BROWSERS_PATH"] = str(bundled_browsers)
+
 from playwright.async_api import async_playwright, Browser, BrowserContext, Page
 
 

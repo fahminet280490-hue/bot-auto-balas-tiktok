@@ -1,0 +1,65 @@
+name: Build Windows app
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-latest
+    env:
+      PLAYWRIGHT_BROWSERS_PATH: ${{ github.workspace }}\playwright-browsers
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install application and build dependencies
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install -r requirements.txt pyinstaller==6.14.2
+
+      - name: Install Chromium
+        run: python -m playwright install chromium
+
+      - name: Build Windows executable
+        run: >-
+          pyinstaller
+          --noconfirm
+          --clean
+          --windowed
+          --onedir
+          --name TikTokLiveBot
+          --add-data "index.html;."
+          --add-data "config.json;."
+          --collect-all TikTokLive
+          --collect-all edge_tts
+          --collect-all playwright
+          --collect-all webview
+          --collect-all pygame
+          main.py
+
+      - name: Package application and Chromium
+        shell: pwsh
+        run: |
+          Copy-Item -Path $env:PLAYWRIGHT_BROWSERS_PATH -Destination "dist\TikTokLiveBot\playwright-browsers" -Recurse
+          Compress-Archive -Path "dist\TikTokLiveBot" -DestinationPath "TikTokLiveBot-windows.zip"
+
+      - name: Upload Windows build
+        uses: actions/upload-artifact@v4
+        with:
+          name: TikTokLiveBot-windows
+          path: TikTokLiveBot-windows.zip
+          if-no-files-found: error
+          retention-days: 14

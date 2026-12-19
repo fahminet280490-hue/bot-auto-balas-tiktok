@@ -7,3 +7,6 @@ __pycache__/
 venv/
 tiktok_cookies.json
 !.env.example
+!.github/
+!.github/workflows/
+!.github/workflows/build-windows.yml

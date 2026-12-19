@@ -16,3 +16,5 @@ Aplikasi desktop ringan berbasis Python (`Asyncio`, `TikTokLive`, `Playwright`, 
    python main.py
    ```
 5. Jika menggunakan `pywebview`, jendela desktop native akan langsung terbuka; atau akses `http://127.0.0.1:8765` di browser.
+
+GitHub Actions otomatis membangun aplikasi Windows saat pull request atau push ke `main`. ZIP executable tersedia sebagai artifact workflow **Build Windows app**.

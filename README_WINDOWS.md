@@ -21,3 +21,7 @@ Aplikasi desktop ringan berbasis Python (`Asyncio`, `TikTokLive`, `Playwright`, 
    python main.py
    ```
 5. Jika menggunakan `pywebview`, jendela desktop native akan langsung terbuka; atau akses `http://127.0.0.1:8765` di browser.
+
+## Build otomatis
+
+GitHub Actions workflow **Build Windows app** berjalan saat ada pull request atau push ke `main`, dan dapat dijalankan manual dari tab **Actions**. Setelah berhasil, unduh ZIP `TikTokLiveBot-windows` dari bagian **Artifacts** pada workflow run. ZIP berisi executable dan Chromium Playwright.
