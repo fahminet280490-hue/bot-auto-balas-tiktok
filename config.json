@@ -3,7 +3,7 @@
   "llm": {
     "provider": "groq",
     "model": "openai/gpt-oss-20b",
-    "api_key": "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",
+    "api_key": "",
     "fallback_models": [],
     "fallback_providers": [
       {

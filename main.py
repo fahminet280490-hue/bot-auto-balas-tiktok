@@ -7,8 +7,6 @@ from pathlib import Path
 import uvicorn
 from fastapi import FastAPI, HTTPException, Query, Request, WebSocket, WebSocketDisconnect
 from fastapi.responses import HTMLResponse, Response
-from fastapi.templating import Jinja2Templates
-
 from bot_engine import TikTokBotEngine
 
 BASE_DIR = Path(__file__).resolve().parent
@@ -49,7 +47,6 @@ async def lifespan(app: FastAPI):
 
 
 app = FastAPI(title="TikTok Live AI Host Assistant", lifespan=lifespan)
-templates = Jinja2Templates(directory=str(BASE_DIR / "templates"))
 
 
 async def _read_json_object(request: Request, allow_empty: bool = False) -> dict:
@@ -67,7 +64,8 @@ async def _read_json_object(request: Request, allow_empty: bool = False) -> dict
 
 @app.get("/", response_class=HTMLResponse)
 async def home(request: Request):
-    return templates.TemplateResponse(request=request, name="index.html")
+    html = (BASE_DIR / "index.html").read_text(encoding="utf-8")
+    return HTMLResponse(content=html)
 
 
 @app.get("/favicon.ico", include_in_schema=False)
@@ -270,16 +268,25 @@ if __name__ == "__main__":
         if not _wait_for_server(HOST, PORT):
             print(f"[Startup] Server belum merespons di http://{HOST}:{PORT}, tetap membuka jendela...")
 
-        webview.create_window(
-            "TikTok Live AI Host Assistant",
-            f"http://{HOST}:{PORT}",
-            width=1280,
-            height=860,
-            background_color="#0B1120",
-        )
-        webview.start()
-
-        server.should_exit = True
-        server_thread.join(timeout=5)
+        try:
+            webview.create_window(
+                "TikTok Live AI Host Assistant",
+                f"http://{HOST}:{PORT}",
+                width=1280,
+                height=860,
+                background_color="#0B1120",
+            )
+            webview.start()
+        except Exception as exc:
+            print(f"[Desktop] pywebview tidak tersedia: {exc}")
+            print(f"[Desktop] Dashboard tetap berjalan di http://{HOST}:{PORT}")
+            try:
+                while True:
+                    time.sleep(1)
+            except KeyboardInterrupt:
+                pass
+        finally:
+            server.should_exit = True
+            server_thread.join(timeout=5)
     except ImportError:
         run_server()
